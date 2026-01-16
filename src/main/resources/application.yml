@@ -1,10 +1,9 @@
 spring:
   application:
     name: ye-ai-code-mother-backed
-server:
-  port: 8989
-  servlet:
-    context-path: /api
+  profiles:
+    active: dev
+
 
 # springdoc-openapi
 springdoc:
