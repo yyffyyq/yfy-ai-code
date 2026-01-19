@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import BasicLayout from '@/layouts/BasicLayout.vue'
+import { userLoginUserStore } from '@/stores/loginUser.ts'
 
-import { healthCheck } from '@/api/healthController.ts'
+// 加载获取到登录用户信息
+const loginUserStore = userLoginUserStore();
+loginUserStore.fetchLoginUser();
 
-healthCheck().then((res) => {
-  console.log(res)
-})
 </script>
 
 <template>

@@ -31,6 +31,7 @@
     </properties>
     <dependencies>
         <dependency>
+<!--            hutool工具-->
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
             <version>5.8.38</version>
@@ -78,6 +79,7 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+<!--            aop切面依赖-->
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
