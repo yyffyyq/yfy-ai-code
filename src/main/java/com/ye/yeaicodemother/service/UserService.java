@@ -68,8 +68,10 @@ public interface UserService extends IService<User> {
 
     /**
      * 获取脱敏的已登录用户信息
-     *
-     * @return
+     * @param userAccount 用户信息
+     * @param userPassword 用户密码
+     * @param request
+     * @return 脱敏后的用户信息
      */
     LoginUserVO userLogin(String userAccount, String userPassword, HttpServletRequest request);
 

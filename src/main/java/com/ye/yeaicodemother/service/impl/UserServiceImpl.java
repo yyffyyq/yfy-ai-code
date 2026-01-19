@@ -110,12 +110,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>  implements U
         }
         //根据用户信息查询数据库
         long UserId = currentUser.getId();
-        User user = this.getById(UserId);
-        if (user == null){
+        currentUser = this.getById(UserId);
+        if (currentUser == null){
             throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR);
         }
         //返回这个用户信息
-        return user;
+        return currentUser;
     }
 
 
@@ -159,10 +159,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>  implements U
         if(user==null){
             throw new BusinessException(ErrorCode.PARAMS_ERROR,"用户不存在或者密码错误");
         }
-        LoginUserVO loginUserVO = new LoginUserVO();
-        BeanUtils.copyProperties(user,loginUserVO);
         //如果用户存在，更新用户的登录状态
-        request.getSession().setAttribute("USER_LOGIN_STATE",user);
+        request.getSession().setAttribute(USER_LOGIN_STATE,user);
         return this.getLoginUserVO(user);
     }
 

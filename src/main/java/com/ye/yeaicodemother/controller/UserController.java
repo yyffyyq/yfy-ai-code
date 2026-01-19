@@ -77,6 +77,7 @@ public class UserController {
      */
     @PostMapping("/login")
     public BaseResponse<LoginUserVO> login(@RequestBody UserLoginRequest user , HttpServletRequest request ) {
+//        判断是否为空参数
         ThrowUtils.throwIf(user == null,ErrorCode.PARAMS_ERROR);
         LoginUserVO loginUserVO = userService.userLogin(user.getUserAccount(),user.getUserPassword(),request);
         return ResultUtils.success(loginUserVO);
