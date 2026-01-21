@@ -9,3 +9,13 @@ server:
   port: 8989
   servlet:
     context-path: /api
+
+#AI
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: https://api.deepseek.com
+      api-key: sk-713721de6f4c46978a6664391a0fe02a
+      model-name: deepseek-chat
+      log-requests: true
+      log-responses: true

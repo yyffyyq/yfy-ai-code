@@ -45,7 +45,10 @@ public class AuthInterceptor {
             return joinPoint.proceed();
         }
         //以下的代码:必须有这个权限才能通过
+        //获取用户当前权限
         UserRoleEnum userRoleEnum = UserRoleEnum.getEnumByValue(loginUser.getUserRole());
+
+        //这里的权限写的比较死，后续有拓展需要重新再修改
         //没有权限
         if(userRoleEnum == null){
             throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
