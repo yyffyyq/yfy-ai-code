@@ -29,7 +29,7 @@
 
     <div class="tips">
       没有账号，去
-      <RouterLink to="/user/register">注册</RouterLink>
+      <RouterLink to="/user/userRegister">注册</RouterLink>
     </div>
     <a-form-item>
       <a-button type="primary" html-type="submit" style="width: 100%">登录</a-button>
@@ -62,7 +62,6 @@ const handleSubmit = async (values: any) => {
     //全局包里拿到最新用户登录信息
     await loginUserStore.fetchLoginUser()
     message.success('登录成功')
-    console.log('登录成功')
     router.push({
       path: '/',
       replace: true,

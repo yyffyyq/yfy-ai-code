@@ -10,7 +10,7 @@ export const userLoginUserStore = defineStore('loginUser', () => {
   //全局默认值
 
   const loginUser = ref<API.LoginUserVO>({
-    userName: '未登录',
+    userName: '未为查询到登录',
   })
 
   //获取用户登录信息
