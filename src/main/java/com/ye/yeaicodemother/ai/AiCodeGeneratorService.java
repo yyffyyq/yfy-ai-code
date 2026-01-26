@@ -1,5 +1,7 @@
 package com.ye.yeaicodemother.ai;
 
+import com.ye.yeaicodemother.ai.model.HtmlCodeResult;
+import com.ye.yeaicodemother.ai.model.MultiFileCodeResult;
 import dev.langchain4j.service.SystemMessage;
 
 public interface AiCodeGeneratorService {
@@ -10,7 +12,7 @@ public interface AiCodeGeneratorService {
      * @return AI的输出结果
      */
     @SystemMessage(value = "prompt/codegen-multi-file-system-prompt.txt")
-    String generateHtmlCode(String userMessage);
+    HtmlCodeResult generateHtmlCode(String userMessage);
 
     /**
      * 生成多文件代码
@@ -18,6 +20,6 @@ public interface AiCodeGeneratorService {
      * @return AI的输出结果
      */
     @SystemMessage(value = "prompt/codegen-html-system-prompt.txt")
-    String generateSystemCode(String userMessage);
+    MultiFileCodeResult generateSystemCode(String userMessage);
 
 }
