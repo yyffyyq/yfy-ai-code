@@ -12,6 +12,7 @@ public class HtmlCodeResult {
     /*
     HTML 代码部分
      */
+    //添加注解可以让模型更清楚这个东西怎么用
     @Description("HTML代码")
     private String htmlCode;
 
