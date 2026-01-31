@@ -1,4 +1,4 @@
-package com.ye.yeaicodemother.core;
+package com.ye.yeaicodemother.core.parser;
 
 /**
  * 代码解析器策略接口
@@ -13,5 +13,6 @@ public interface CodeParser<T> {
      * @param codeContent 原始代码内容
      * @return 解析后的结果对象
      */
+    //定义泛型形态
     T parseCode(String codeContent);
 }
