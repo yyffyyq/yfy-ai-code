@@ -1,4 +1,4 @@
-package com.ye.yeaicodemother.core;
+package com.ye.yeaicodemother.core.parser;
 
 import com.ye.yeaicodemother.ai.model.MultiFileCodeResult;
 import org.springframework.stereotype.Component;
@@ -27,15 +27,15 @@ public class MultiFileCodeParser implements CodeParser<MultiFileCodeResult> {
         String jsCode = extractCodeByPattern(codeContent, JS_CODE_PATTERN);
         // 设置HTML代码
         if (htmlCode != null && !htmlCode.trim().isEmpty()) {
-            result.setHtmlCode(htmlCode.trim());
+            result.setHtmlCode(htmlCode !=null ? htmlCode.trim():"");
         }
         // 设置CSS代码
         if (cssCode != null && !cssCode.trim().isEmpty()) {
-            result.setCssCode(cssCode.trim());
+            result.setCssCode(cssCode!=null?cssCode.trim():"");
         }
         // 设置JS代码
         if (jsCode != null && !jsCode.trim().isEmpty()) {
-            result.setJsCode(jsCode.trim());
+            result.setJsCode(jsCode!=null?jsCode.trim():"");
         }
         return result;
     }

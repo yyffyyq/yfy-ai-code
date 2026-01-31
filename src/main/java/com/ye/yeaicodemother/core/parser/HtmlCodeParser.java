@@ -1,4 +1,4 @@
-package com.ye.yeaicodemother.core;
+package com.ye.yeaicodemother.core.parser;
 
 import com.ye.yeaicodemother.ai.model.HtmlCodeResult;
 import org.springframework.stereotype.Component;
