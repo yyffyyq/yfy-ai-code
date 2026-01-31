@@ -21,7 +21,7 @@ public interface AiCodeGeneratorService {
      * @param userMessage 用户提示词
      * @return AI的输出结果
      */
-    @SystemMessage(value = "prompt/codegen-multi-file-system-prompt.txt")
+    @SystemMessage(value = "prompt/codegen-html-system-prompt.txt")
     HtmlCodeResult generateHtmlCode(String userMessage);
 
 
@@ -30,7 +30,7 @@ public interface AiCodeGeneratorService {
      * @param userMessage 用户提示词
      * @return AI的输出结果
      */
-    @SystemMessage(value = "prompt/codegen-html-system-prompt.txt")
+    @SystemMessage(value = "prompt/codegen-multi-file-system-prompt.txt")
     MultiFileCodeResult generateSystemCode(String userMessage);
 
 
@@ -43,7 +43,7 @@ public interface AiCodeGeneratorService {
      * @param userMessage 用户提示词
      * @return AI的输出结果
      */
-    @SystemMessage(value = "prompt/codegen-multi-file-system-prompt.txt")
+    @SystemMessage(value = "prompt/codegen-multi-file-system-prompttxt")
     Flux<String> generateHtmlCodeStream(String userMessage);
 
     /**
