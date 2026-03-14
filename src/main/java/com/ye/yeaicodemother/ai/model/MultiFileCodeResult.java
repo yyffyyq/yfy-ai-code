@@ -5,8 +5,9 @@ import jdk.jfr.Description;
 import lombok.Data;
 
 /**
- * 多文件代码结果
+ * 多文件代码结果，实现结构化输出
  */
+/// 添加字段描述，为了便于ai理解
 @Description("生成多文件代码文件的结果")
 @Data
 public class MultiFileCodeResult {

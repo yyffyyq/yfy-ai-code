@@ -14,9 +14,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class AiCOdeGeneratorServiceFactory {
 
+    /// 普通对答模型
     @Resource
     private ChatModel chatModel;
 
+    /// 模型流式输出
     @Resource
     private StreamingChatModel streamingChatModel;
 

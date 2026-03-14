@@ -2,9 +2,9 @@ spring:
   # mysql
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://192.168.88.163:3306/ye_ai_code_mother
+    url: jdbc:mysql://localhost:3306/yeaiwebdb
     username: root
-    password: root
+    password: jintuyfy
 server:
   port: 8989
   servlet:

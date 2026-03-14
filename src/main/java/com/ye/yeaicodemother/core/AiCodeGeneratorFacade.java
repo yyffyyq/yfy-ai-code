@@ -42,7 +42,7 @@ public class AiCodeGeneratorFacade {
     public File generatorAndSaveCode(String userMessage, CodeGenTypeEnum codeGenTypeEnum){
         if(codeGenTypeEnum == null){
             //报错，生成类型种类缺失
-            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR,"输入生成类型缺失");
         }
         return switch (codeGenTypeEnum){
             case HTML -> generateAndSaveHtmlCode(userMessage);
@@ -53,6 +53,26 @@ public class AiCodeGeneratorFacade {
                 }
             };
     }
+    /**
+     * 生成HTML 模式的代码并保存
+     * @param userMessage 用户提示词
+     * @return 返回的目录
+     */
+    private File generateAndSaveHtmlCode(String userMessage) {
+        HtmlCodeResult htmlCodeResult = aiCodeGeneratorService.generateHtmlCode(userMessage);
+        return CodeFileSaver.saveHtmlCodeResult(htmlCodeResult);
+    }
+
+    /**
+     * 生成多文件模式的代码并保存
+     * @param userMessage 用户提示词
+     * @return 保存目录
+     */
+    private File generateAndSaveMultiFileCode(String userMessage) {
+        MultiFileCodeResult result = aiCodeGeneratorService.generateSystemCode(userMessage);
+        return CodeFileSaver.saveMultiFileCodeResult(result);
+    }
+
 
     /**
      * 统一入口：根据类型生成并保存代码(流式)
@@ -113,9 +133,11 @@ public class AiCodeGeneratorFacade {
         Flux<String> result = aiCodeGeneratorService.generateSystemCodeStream(userMessage);
         //定义一个字符串拼接器，用于当流式传输返回所有的代码之后，再保存
         StringBuilder codeBuilder = new StringBuilder();
+        /// 执行一次就把值放入到codeBuilder里
         return result.doOnNext(chunk -> {
             //实时收集代码片段
             codeBuilder.append(chunk);
+            /// 完成后执行
         }).doOnComplete(()->{
             try{
                 //流式返回完成后，保存代码
@@ -131,27 +153,4 @@ public class AiCodeGeneratorFacade {
             }
         });
     }
-
-
-
-    /**
-     * 生成HTML 模式的代码并保存
-     * @param userMessage 用户提示词
-     * @return 返回的目录
-     */
-    private File generateAndSaveHtmlCode(String userMessage) {
-        HtmlCodeResult htmlCodeResult = aiCodeGeneratorService.generateHtmlCode(userMessage);
-        return CodeFileSaver.saveHtmlCodeResult(htmlCodeResult);
-    }
-
-    /**
-     * 生成多文件模式的代码并保存
-     * @param userMessage 用户提示词
-     * @return 保存目录
-     */
-    private File generateAndSaveMultiFileCode(String userMessage) {
-        MultiFileCodeResult result = aiCodeGeneratorService.generateSystemCode(userMessage);
-        return CodeFileSaver.saveMultiFileCodeResult(result);
-    }
-
 }

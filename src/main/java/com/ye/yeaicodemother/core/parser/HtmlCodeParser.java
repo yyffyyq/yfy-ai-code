@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 @Component
 public class HtmlCodeParser implements CodeParser<HtmlCodeResult> {
 
+
     private static final Pattern HTML_CODE_PATTERN = Pattern.compile("```html\\s*\\n([\\s\\S]*?)```", Pattern.CASE_INSENSITIVE);
 
     @Override
@@ -21,6 +22,7 @@ public class HtmlCodeParser implements CodeParser<HtmlCodeResult> {
         HtmlCodeResult result = new HtmlCodeResult();
         // 提取 HTML 代码
         String htmlCode = extractHtmlCode(codeContent);
+        // todo 解释一下这个里是什么意思
         if (htmlCode != null && !htmlCode.trim().isEmpty()) {
             result.setHtmlCode(htmlCode.trim());
         } else {
@@ -32,11 +34,12 @@ public class HtmlCodeParser implements CodeParser<HtmlCodeResult> {
 
     /**
      * 提取HTML代码内容
-     *
+     * 正则表达式提取
      * @param content 原始内容
      * @return HTML代码
      */
     private String extractHtmlCode(String content) {
+        // todo这里为什么这么写
         Matcher matcher = HTML_CODE_PATTERN.matcher(content);
         if (matcher.find()) {
             return matcher.group(1);

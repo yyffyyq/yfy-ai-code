@@ -13,7 +13,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 保持代码文件
+ * 保存代码文件
  */
 public class CodeFileSaver {
     //定义文件保存的根目录
@@ -56,7 +56,7 @@ public class CodeFileSaver {
         return dirPath;
     }
     /**
-     * 保持单个文件
+     * 保存单个文件
      * @param dirPath
      * @param filename
      * @param content
