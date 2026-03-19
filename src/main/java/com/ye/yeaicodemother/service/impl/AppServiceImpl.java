@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ye.yeaicodemother.exception.BusinessException;
 import com.ye.yeaicodemother.exception.ErrorCode;
 import com.ye.yeaicodemother.exception.ThrowUtils;
 import com.ye.yeaicodemother.mapper.AppMapper;
@@ -19,6 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,50 +57,50 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Override
     public QueryWrapper getQueryWrapper(AppQueryRequest appQueryRequest) {
-        QueryWrapper queryWrapper = QueryWrapper.create();
         if (appQueryRequest == null) {
-            return queryWrapper;
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "请求参数为空");
         }
-
         Long id = appQueryRequest.getId();
         String appName = appQueryRequest.getAppName();
+        String cover = appQueryRequest.getCover();
+        String initPrompt = appQueryRequest.getInitPrompt();
         String codeGenType = appQueryRequest.getCodeGenType();
         String deployKey = appQueryRequest.getDeployKey();
         Integer priority = appQueryRequest.getPriority();
         Long userId = appQueryRequest.getUserId();
         String sortField = appQueryRequest.getSortField();
         String sortOrder = appQueryRequest.getSortOrder();
-
-        // 拼接查询条件
-        queryWrapper.eq("id", id);
-        queryWrapper.like("appName", appName);
-        queryWrapper.eq("codeGenType", codeGenType);
-        queryWrapper.eq("deployKey", deployKey);
-        queryWrapper.eq("priority", priority);
-        queryWrapper.eq("userId", userId);
-        
-        // 未删除
-        queryWrapper.eq("isDelete", 0);
-
-        // 排序规则
-        if (StringUtils.isNotBlank(sortField)) {
-            queryWrapper.orderBy(sortField, "ascend".equals(sortOrder));
-        }
-
-        return queryWrapper;
+        return QueryWrapper.create()
+                // 只有当 id > 0 时才拼接 id 条件
+                .eq("id", id, id != null && id > 0)
+                // 只有当 appName 不为空字符串时才拼接
+                .like( "appName", appName,StringUtils.isNotBlank(appName))
+                .like( "cover", cover,StringUtils.isNotBlank(cover))
+                .like( "initPrompt", initPrompt,StringUtils.isNotBlank(initPrompt))
+                .eq( "codeGenType", codeGenType,StringUtils.isNotBlank(codeGenType))
+                .eq("deployKey", deployKey,StringUtils.isNotBlank(deployKey))
+                // 只有 priority 不为 null 且不是默认值 0 时才拼接
+                .eq( "priority", priority,priority != null && priority > 0)
+                // 只有 userId 有效时才拼接
+                .eq( "userId", userId,userId != null && userId > 0);
+                // 只有 sortField 不为空时才排序，防止 SQL 语法错误
+                // todo 这个排序后面再修复
+//               .orderBy(StringUtils.isNotBlank(sortField),sortField, "ascend".equals(sortOrder));
     }
+
 
     @Override
     public AppVO getAppVO(App app, HttpServletRequest request) {
+        /// 静态封装
         AppVO appVO = AppVO.objToVo(app);
         // 关联查询用户信息
         Long userId = app.getUserId();
         User user = null;
-        if (userId != null && userId > 0) {
+        if (userId != null) {
             user = userService.getById(userId);
+            UserVO userVO = userService.getUserVo(user);
+            appVO.setUser(userVO);
         }
-        UserVO userVO = userService.getUserVo(user);
-        appVO.setUser(userVO);
         return appVO;
     }
 
@@ -127,5 +129,31 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         }).collect(Collectors.toList());
         appVOPage.setRecords(appVOList);
         return appVOPage;
+    }
+
+    /**
+     * 分页查询获取封装用户列表信息
+     * @param appLIst
+     * @return 分页封装用户信息列表
+     */
+    @Override
+    public List<AppVO> getAppVOList(List<App> appLIst) {
+        if(CollUtil.isEmpty(appLIst)) {
+            return new ArrayList<>();
+        }
+        /// 获取并收集用户id成用户id列表
+        Set<Long> userIds = appLIst.stream()
+                .map(App::getUserId)
+                .collect(Collectors.toSet());
+        /// 这里创建地图map类型，todo 查询放入什么呢？？
+        Map<Long,UserVO> userVOMap = userService.listByIds(userIds).stream()
+                .collect(Collectors.toMap(User::getId,userService::getUserVo));
+
+        return appLIst.stream().map(app ->{
+            AppVO appVO = AppVO.objToVo(app);
+            UserVO userVO = userVOMap.get(app.getUserId());
+            appVO.setUser(userVO);
+            return appVO;
+        }).collect(Collectors.toList());
     }
 }

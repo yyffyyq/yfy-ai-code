@@ -9,6 +9,9 @@ server:
   port: 8989
   servlet:
     context-path: /api
+    multipart:
+      # 大小限制
+      max-file-size: 10MB
 
 #AI
 langchain4j:

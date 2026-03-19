@@ -1,5 +1,6 @@
 package com.ye.yeaicodemother.model.dto.app;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.ye.yeaicodemother.common.PageRequest;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -26,6 +27,16 @@ public class AppQueryRequest extends PageRequest implements Serializable {
     private String appName;
 
     /**
+     * 应用封面
+     */
+    private String cover;
+
+    /**
+     * 应用初始化的提示词prompt
+     */
+    private String initPrompt;
+
+    /**
      * 代码生成类型（枚举）
      */
     private String codeGenType;
@@ -43,6 +54,7 @@ public class AppQueryRequest extends PageRequest implements Serializable {
     /**
      * 创建用户id
      */
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long userId;
 
     private static final long serialVersionUID = 1L;

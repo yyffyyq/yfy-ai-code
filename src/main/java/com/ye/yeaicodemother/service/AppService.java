@@ -8,6 +8,8 @@ import com.ye.yeaicodemother.model.entity.App;
 import com.ye.yeaicodemother.model.vo.AppVO;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.util.List;
+
 /**
  * 应用 服务层。
  *
@@ -48,4 +50,6 @@ public interface AppService extends IService<App> {
      * @return
      */
     Page<AppVO> getAppVOPage(Page<App> appPage, HttpServletRequest request);
+
+    List<AppVO> getAppVOList(List<App> appList);
 }
