@@ -21,14 +21,16 @@ class AiCodeGeneratorFacadeTest {
 
     @Test
     void generatorAndSaveCode(){
-        File file = aiCodeGeneratorFacade.generatorAndSaveCode("生成一个登录页面,一共不超过20行代码", CodeGenTypeEnum.MULTI_FILE);
+        Long appId = 1L;
+        File file = aiCodeGeneratorFacade.generatorAndSaveCode("生成一个登录页面,一共不超过20行代码", CodeGenTypeEnum.MULTI_FILE,appId);
         Assertions.assertNotNull((file));
     }
 
 
     @Test
     void generatorAndSaveCodeStream() {
-        Flux<String> codeSteam =  aiCodeGeneratorFacade.generatorAndSaveCodeStream("生成一个登录页面,一共不超过30行代码,并且给我做一个简单的登录测试，用户admin，密码123456", CodeGenTypeEnum.MULTI_FILE);
+        Long appId = 1L;
+        Flux<String> codeSteam =  aiCodeGeneratorFacade.generatorAndSaveCodeStream("生成一个登录页面,一共不超过30行代码,并且给我做一个简单的登录测试，用户admin，密码123456", CodeGenTypeEnum.MULTI_FILE,appId);
         //阻塞等待所有数据收集完成
         List<String> result = codeSteam.collectList().block();
         //验证结果
