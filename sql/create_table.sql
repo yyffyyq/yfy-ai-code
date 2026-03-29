@@ -1,3 +1,4 @@
+create database yeaiwebdb;
 use yeaiwebdb;
 
 -- 用户表
