@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ye.yeaicodemother.core.AiCodeGeneratorFacade;
 import com.ye.yeaicodemother.exception.BusinessException;
 import com.ye.yeaicodemother.exception.ErrorCode;
 import com.ye.yeaicodemother.exception.ThrowUtils;
@@ -11,6 +12,7 @@ import com.ye.yeaicodemother.mapper.AppMapper;
 import com.ye.yeaicodemother.model.dto.app.AppQueryRequest;
 import com.ye.yeaicodemother.model.entity.App;
 import com.ye.yeaicodemother.model.entity.User;
+import com.ye.yeaicodemother.model.enums.CodeGenTypeEnum;
 import com.ye.yeaicodemother.model.vo.AppVO;
 import com.ye.yeaicodemother.model.vo.UserVO;
 import com.ye.yeaicodemother.service.AppService;
@@ -37,6 +39,10 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private UserService userService;
+
+
+    @Resource
+    private AiCodeGeneratorFacade aiCodeGeneratorFacade;
 
     @Override
     public void validApp(App app, boolean add) {
@@ -142,12 +148,13 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         if(CollUtil.isEmpty(appLIst)) {
             return new ArrayList<>();
         }
-        /// 获取并收集用户id成用户id列表
+        // 获取并收集用户id成用户id列表
         Set<Long> userIds = appLIst.stream()
                 .map(App::getUserId)
                 .collect(Collectors.toSet());
-        /// 这里创建地图map类型，todo 查询放入什么呢？？
+        // 这里创建地图map类型，这里放入用户id对应的用户信息，避免了同一个用户id多次查询数据库
         Map<Long,UserVO> userVOMap = userService.listByIds(userIds).stream()
+                // todo下面这个代码蛮常见的，需要学会
                 .collect(Collectors.toMap(User::getId,userService::getUserVo));
 
         return appLIst.stream().map(app ->{
@@ -168,6 +175,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, User loginUser) {
         /// 先判断应用id、提示词、用户信息是否为空
+        ThrowUtils.throwIf(appId==null||appId<=0,ErrorCode.PARAMS_ERROR,"应用Id为空");
         ThrowUtils.throwIf(message==null,ErrorCode.PARAMS_ERROR,"提示词空的，你问啥呢？");
         ThrowUtils.throwIf(loginUser==null,ErrorCode.PARAMS_ERROR,"没有用户在用你怎么进来的？");
         App app =  this.getById(appId);
@@ -177,10 +185,16 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         if(!loginUser.getId().equals(app.getUserId())){
             throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
         }
-        /// 调用门面方法传入message,appid
+        // 拿到代码类型
+        String codeGenType = app.getCodeGenType();
+        // 通过获取到的类型拿到枚举类里
+        CodeGenTypeEnum codeGenTypeEnum = CodeGenTypeEnum.getEnumByValue(codeGenType);
+        if(codeGenTypeEnum==null){
+            throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+        // 调用模型生成代码
+        Flux<String> codeStream =  aiCodeGeneratorFacade.generatorAndSaveCodeStream(message, codeGenTypeEnum,appId);
 
-        /// 将获取到的数据和用户id一起放入数据库，或者是返回回去
-
-        return null;
+        return codeStream;
     }
 }

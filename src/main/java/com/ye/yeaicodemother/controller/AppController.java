@@ -2,6 +2,7 @@ package com.ye.yeaicodemother.controller;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ye.yeaicodemother.annotation.AuthCheck;
@@ -27,9 +28,17 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
+
+import org.springframework.http.MediaType;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.awt.*;
 import java.util.List;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * 应用 接口（Controller）
@@ -46,6 +55,42 @@ public class AppController {
 
     @Resource
     private UserService userService;
+
+
+    @GetMapping(value = "/chat/generate/code",
+         produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<ServerSentEvent<String>> chatToGenerate(@RequestParam Long appId,
+                                           @RequestParam String usermessage,
+                                           HttpServletRequest request) {
+        // 校验输入数据
+        ThrowUtils.throwIf(appId == null || appId < 0 , ErrorCode.PARAMS_ERROR,"应用Id不合规");
+        ThrowUtils.throwIf(usermessage==null,ErrorCode.PARAMS_ERROR,"提示词内容不可为空");
+
+        // 获取用户登录id
+        User loginUser = userService.getLoginUser(request);
+
+        // 调用模型并返回数据 （SSE 流式返回）
+        Flux<String> contentFlux = appService.chatToGenCode(appId, usermessage, loginUser);
+        // 使用map对每一个数据进行包装
+        return contentFlux.map(
+                chunck ->{
+                    Map<String,String> warpper = Map.of("d",chunck);
+                    String jsonDate = JSONUtil.toJsonStr(warpper);
+                    return ServerSentEvent
+                            .<String>builder()
+                            .data(jsonDate)
+                            .build();
+                })
+                .concatWith(Mono.just(
+                        // 发送结束事件
+                        ServerSentEvent.<String>builder()
+                                .event("done")
+                                .data("")
+                                .build()
+                ));
+    }
+
+
 
     // region 用户操作
 

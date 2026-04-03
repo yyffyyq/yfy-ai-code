@@ -8,7 +8,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 应用视图
+ * 应用封装类
  *
  * @author <a href="https://github.com/yyffyyq">代码制造者yfy</a>
  */
