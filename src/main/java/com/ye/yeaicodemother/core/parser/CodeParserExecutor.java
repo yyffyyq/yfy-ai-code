@@ -25,7 +25,8 @@ public class CodeParserExecutor {
      * @param codeGenTypeEnum 代码生成类型
      * @return 解析结果（HtmlCodeResult 或者 MultiFileCodeResult）
      */
-    public static Object executeParser(String codeContent, CodeGenTypeEnum codeGenTypeEnum){
+    // 为什么用泛型
+    public static Object executeParser(String codeContent, CodeGenTypeEnum codeGenTypeEnum) {
         return switch (codeGenTypeEnum){
             case HTML-> htmlParser.parseCode(codeContent);
             case MULTI_FILE -> multiFileCodeParser.parseCode(codeContent);

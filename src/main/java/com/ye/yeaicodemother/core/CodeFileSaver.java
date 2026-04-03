@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * 保存代码文件
  */
+@Deprecated
 public class CodeFileSaver {
     //定义文件保存的根目录
     private static final String FILE_SAVE_ROOT_DIR = System.getProperty("user.dir")+"/tmp/code_output";
@@ -25,8 +26,8 @@ public class CodeFileSaver {
      * 保存HTML网页代码
      * @param htmlCodeResult
      */
-    public static File saveHtmlCodeResult(HtmlCodeResult htmlCodeResult,Long appId) {
-        String baseDirPath = buildUniqueDir(CodeGenTypeEnum.HTML.getValue(),appId);
+    public static File saveHtmlCodeResult(HtmlCodeResult htmlCodeResult) {
+        String baseDirPath = buildUniqueDir(CodeGenTypeEnum.HTML.getValue());
         saveFile(baseDirPath,"index.html",htmlCodeResult.getHtmlCode());
         return new File(baseDirPath);
     }
@@ -36,8 +37,8 @@ public class CodeFileSaver {
      * @param multiFileCodeResult
      * @return
      */
-    public static File saveMultiFileCodeResult(MultiFileCodeResult multiFileCodeResult,Long appId) {
-        String baseDirPath = buildUniqueDir(CodeGenTypeEnum.MULTI_FILE.getValue(),appId);
+    public static File saveMultiFileCodeResult(MultiFileCodeResult multiFileCodeResult) {
+        String baseDirPath = buildUniqueDir(CodeGenTypeEnum.MULTI_FILE.getValue());
         saveFile(baseDirPath,"index.html", multiFileCodeResult.getHtmlCode());
         saveFile(baseDirPath,"style.css",multiFileCodeResult.getCssCode());
         saveFile(baseDirPath,"script.js", multiFileCodeResult.getJsCode());
@@ -50,13 +51,9 @@ public class CodeFileSaver {
      * @param bizType 代码生成的类型（html还是多文件）
      * @return
      */
-    private static String buildUniqueDir(String bizType,Long appId){
-        /// 判断应用id不可为空
-        if(appId == null){
-            throw new BusinessException(ErrorCode.PARAMS_ERROR,"应用ID不可为空");
-        }
+    private static String buildUniqueDir(String bizType){
         //使用hutool工具来拼接并且设置成String类型返回
-        String uniqueDirName = StrUtil.format("{}_{}",bizType,appId);
+        String uniqueDirName = StrUtil.format("{}_{}",bizType);
         String dirPath = FILE_SAVE_ROOT_DIR + File.separator+uniqueDirName;
         FileUtil.mkdir(dirPath);
         return dirPath;

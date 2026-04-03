@@ -4,6 +4,8 @@ import com.ye.yeaicodemother.ai.AiCodeGeneratorService;
 import com.ye.yeaicodemother.ai.model.HtmlCodeResult;
 import com.ye.yeaicodemother.ai.model.MultiFileCodeResult;
 import com.ye.yeaicodemother.core.parser.CodeParser;
+import com.ye.yeaicodemother.core.parser.CodeParserExecutor;
+import com.ye.yeaicodemother.core.saver.CodeFileSaverExecutor;
 import com.ye.yeaicodemother.exception.BusinessException;
 import com.ye.yeaicodemother.exception.ErrorCode;
 import com.ye.yeaicodemother.model.enums.CodeGenTypeEnum;
@@ -45,33 +47,21 @@ public class AiCodeGeneratorFacade {
             throw new BusinessException(ErrorCode.PARAMS_ERROR,"输入生成类型缺失");
         }
         return switch (codeGenTypeEnum){
-            case HTML -> generateAndSaveHtmlCode(userMessage,appId);
-            case MULTI_FILE -> generateAndSaveMultiFileCode(userMessage,appId);
+            case HTML -> {
+                HtmlCodeResult codeResult = aiCodeGeneratorService.generateHtmlCode(userMessage);
+                yield  CodeFileSaverExecutor.executeSaver(codeResult,CodeGenTypeEnum.HTML);
+            }
+            case MULTI_FILE -> {
+                MultiFileCodeResult codeResult = aiCodeGeneratorService.generateSystemCode(userMessage);
+                yield CodeFileSaverExecutor.executeSaver(codeResult,CodeGenTypeEnum.MULTI_FILE);
+            }
             default ->{
                 String errorMessage = "不支持的生成类型："+codeGenTypeEnum.getValue();
                     throw new BusinessException(ErrorCode.PARAMS_ERROR,errorMessage);
                 }
             };
     }
-    /**
-     * 生成HTML 模式的代码并保存
-     * @param userMessage 用户提示词
-     * @return 返回的目录
-     */
-    private File generateAndSaveHtmlCode(String userMessage,Long appId) {
-        HtmlCodeResult htmlCodeResult = aiCodeGeneratorService.generateHtmlCode(userMessage);
-        return CodeFileSaver.saveHtmlCodeResult(htmlCodeResult,appId);
-    }
 
-    /**
-     * 生成多文件模式的代码并保存
-     * @param userMessage 用户提示词
-     * @return 保存目录
-     */
-    private File generateAndSaveMultiFileCode(String userMessage,Long appId) {
-        MultiFileCodeResult result = aiCodeGeneratorService.generateSystemCode(userMessage);
-        return CodeFileSaver.saveMultiFileCodeResult(result,appId);
-    }
 
 
     /**
@@ -80,77 +70,120 @@ public class AiCodeGeneratorFacade {
      * @param codeGenTypeEnum 生成代码类型
      * @return
      */
-    public Flux<String> generatorAndSaveCodeStream(String userMessage, CodeGenTypeEnum codeGenTypeEnum,Long appId) {
+    public Flux<String> generatorAndSaveCodeStream(String userMessage, CodeGenTypeEnum codeGenTypeEnum) {
         if(codeGenTypeEnum == null){
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
         return switch (codeGenTypeEnum){
-            case HTML -> generateAndSaveHtmlCodeStream(userMessage,appId);
-            case MULTI_FILE -> generateAndSaveMultiFileCodeStream(userMessage,appId);
+            case HTML -> {
+                Flux<String> codeStream = aiCodeGeneratorService.generateHtmlCodeStream(userMessage);
+                yield  processCodeStream(codeStream, codeGenTypeEnum);
+            }
+            case MULTI_FILE -> {
+                Flux<String> codeStream = aiCodeGeneratorService.generateSystemCodeStream(userMessage);
+                yield processCodeStream(codeStream, codeGenTypeEnum);
+            }
             default ->{
                 String errorMessage = "不支持的生成类型："+codeGenTypeEnum.getValue();
                 throw new BusinessException(ErrorCode.PARAMS_ERROR,errorMessage);
             }
         };
     }
+
+
+
     /**
-     * 生成HTML模式的代码保存（流式）
-     * @param userMessage 用户提示词
-     * @return 返回目录
+     * 通用流式代码处理方法（流式）
+     * @param codeStream 代码流
+     * @param codeGenTypeEnum 代码类型
+     * @return 返回流式相应
      */
-    private Flux<String> generateAndSaveHtmlCodeStream(String userMessage,Long appId) {
-        //调用大模型
-        //返回结果
-        Flux<String> result = aiCodeGeneratorService.generateHtmlCodeStream(userMessage);
+    private Flux<String> processCodeStream(Flux<String> codeStream,CodeGenTypeEnum codeGenTypeEnum) {
         //定义一个字符串拼接器，用于当流式传输返回所有的代码之后，再保存
         StringBuilder codeBuilder = new StringBuilder();
-        return result.doOnNext(chunk -> {
+        return codeStream.doOnNext(chunk -> {
             //实时收集代码片段
             codeBuilder.append(chunk);
         }).doOnComplete(()->{
             try{
                 //流式返回完成后，保存代码
-                String completeHtmlCode = codeBuilder.toString();
-                //解析代码为对象
-                HtmlCodeResult htmlCodeResult = htmlCodeResultCodeParser.parseCode(completeHtmlCode);
+                String completeCode = codeBuilder.toString();
+                // 使用执行器解析代码
+                // todo 下面这一块有问题
+                Object parsedResult = CodeParserExecutor.executeParser(completeCode,codeGenTypeEnum);
+                // 使用执行器保存代码
+                File saveDir = CodeFileSaverExecutor.executeSaver(parsedResult,codeGenTypeEnum);
                 //保存代码到文件
-                File saveDir = CodeFileSaver.saveHtmlCodeResult(htmlCodeResult,appId);
                 log.info("保存成功，目录为：{}",saveDir.getAbsolutePath());
             }
             catch (Exception e){
-                log.info("保存代码失败：{}",e.getMessage());
+                log.info("收集保存代码失败：{}",e.getMessage());
             }
         });
     }
 
+//    /**
+//     * 生成HTML 模式的代码并保存
+//     * @param userMessage 用户提示词
+//     * @return 返回的目录
+//     */
+//    private File generateAndSaveHtmlCode(String userMessage) {
+//        HtmlCodeResult htmlCodeResult = aiCodeGeneratorService.generateHtmlCode(userMessage);
+//        return CodeFileSaver.saveHtmlCodeResult(htmlCodeResult);
+//    }
+//
+//    /**
+//     * 生成多文件模式的代码并保存
+//     * @param userMessage 用户提示词
+//     * @return 保存目录
+//     */
+//    private File generateAndSaveMultiFileCode(String userMessage,Long appId) {
+//        MultiFileCodeResult result = aiCodeGeneratorService.generateSystemCode(userMessage);
+//        return CodeFileSaver.saveMultiFileCodeResult(result);
+//    }
+
+//
+//
+//    /**
+//     * 生成HTML模式的代码保存（流式）
+//     * @param userMessage 用户提示词
+//     * @return 返回目录
+//     */
+//    private Flux<String> generateAndSaveHtmlCodeStream(String userMessage,Long appId) {
+//        //调用大模型
+//        //返回结果
+//        Flux<String> result = aiCodeGeneratorService.generateHtmlCodeStream(userMessage);
+//        return processCodeStream(result, CodeGenTypeEnum.HTML);
+//    }
+//
+//    /**
+//     * 生成多文件模式的代码保存（流式）
+//     * @param userMessage 用户提示词
+//     * @return 返回目录
+//     */
+//    private Flux<String> generateAndSaveMultiFileCodeStream(String userMessage,Long appId) {
+//        //调用大模型,返回结果
+//        Flux<String> result = aiCodeGeneratorService.generateSystemCodeStream(userMessage);
+//        return processCodeStream(result, CodeGenTypeEnum.MULTI_FILE);
+//    }
     /**
-     * 生成多文件模式的代码保存（流式）
-     * @param userMessage 用户提示词
-     * @return 返回目录
+     *
+     * 我的想法是按照codeGenTypeEnum来区分采用的类型
+
+     File saveDir =null;
+     switch (codeGenTypeEnum){
+     case HTML:
+     //解析代码为对象
+     HtmlCodeResult htmlCodeResult = htmlCodeResultCodeParser.parseCode(completeCode);
+     //保存代码到文件
+     saveDir = CodeFileSaver.saveHtmlCodeResult(htmlCodeResult);
+     break;
+     case MULTI_FILE:
+     //解析代码为对象
+     MultiFileCodeResult multiFileCodeResult = multiFileCodeResultCodeParser.parseCode(completeCode);
+     //保存代码到文件
+     saveDir = CodeFileSaver.saveMultiFileCodeResult(multiFileCodeResult);
+     }
      */
-    private Flux<String> generateAndSaveMultiFileCodeStream(String userMessage,Long appId) {
-        //调用大模型,返回结果
-        Flux<String> result = aiCodeGeneratorService.generateSystemCodeStream(userMessage);
-        //定义一个字符串拼接器，用于当流式传输返回所有的代码之后，再保存
-        StringBuilder codeBuilder = new StringBuilder();
-        /// 执行一次就把值放入到codeBuilder里
-        return result.doOnNext(chunk -> {
-            //实时收集代码片段
-            codeBuilder.append(chunk);
-            /// 完成后执行
-        }).doOnComplete(()->{
-            try{
-                //流式返回完成后，保存代码
-                String completeMultiFiles = codeBuilder.toString();
-                //解析代码为对象
-                MultiFileCodeResult multiFileCodeResult = multiFileCodeResultCodeParser.parseCode(completeMultiFiles);
-                //保存代码到文件
-                File saveDir = CodeFileSaver.saveMultiFileCodeResult(multiFileCodeResult,appId);
-                log.info("文件创建完成，目录为：{}",saveDir.getAbsolutePath());
-            }
-            catch (Exception e){
-                log.info("保存失败:{}",e.getMessage());
-            }
-        });
-    }
+    /// 我的想法脱离的样板类的设计逻辑
 }

@@ -19,6 +19,7 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -155,5 +156,31 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             appVO.setUser(userVO);
             return appVO;
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * 调用门面使用模型生成代码
+     * @param appId 应用id
+     * @param message 提示词prompt
+     * @param loginUser 登录用户信息
+     * @return
+     */
+    @Override
+    public Flux<String> chatToGenCode(Long appId, String message, User loginUser) {
+        /// 先判断应用id、提示词、用户信息是否为空
+        ThrowUtils.throwIf(message==null,ErrorCode.PARAMS_ERROR,"提示词空的，你问啥呢？");
+        ThrowUtils.throwIf(loginUser==null,ErrorCode.PARAMS_ERROR,"没有用户在用你怎么进来的？");
+        App app =  this.getById(appId);
+        ThrowUtils.throwIf(app==null,ErrorCode.PARAMS_ERROR,"回去看看应用是否存在吧");
+
+        /// 验证生成代码者是不是这个应用的创造者
+        if(!loginUser.getId().equals(app.getUserId())){
+            throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
+        }
+        /// 调用门面方法传入message,appid
+
+        /// 将获取到的数据和用户id一起放入数据库，或者是返回回去
+
+        return null;
     }
 }

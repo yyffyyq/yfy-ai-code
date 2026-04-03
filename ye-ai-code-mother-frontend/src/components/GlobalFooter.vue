@@ -3,7 +3,7 @@
     <div class="footer-content">
       <p class="copyright">
         <a
-          href="https://www.baidu.com"
+          href="https://github.com/dashboard"
           target="_blank"
           rel="noopener noreferrer"
           class="author-link"

@@ -26,6 +26,7 @@ public abstract class CodeFileSaverTemplate<T> {
      * @param result 代码结果对象
      * @return 保存的目录
      */
+    // 设置final，因为要设置模版类不被子类覆写
     public final File saveCode(T result){
         // 1.验证输入
         validateInput(result);
@@ -50,17 +51,23 @@ public abstract class CodeFileSaverTemplate<T> {
 
     /**
      * 构建唯一目录路径
+     * 构建文件的唯一路径（tmp/code_output/bizType_雪花ID）
      * @return 目录路径
      */
     protected final String buildUniqueDir(){
         String codeType = getCodeType().getValue();
         String uniqueDirName = StrUtil.format("{}_{}",codeType, IdUtil.getSnowflakeNextIdStr());
-
         String dirPath = FILE_SAVE_ROOT_DIR+File.separator + uniqueDirName;
         FileUtil.mkdir(dirPath);
         return dirPath;
     }
 
+    /**
+     * 保存单个文件
+     * @param dirPath 保存路径
+     * @param filename 保存文件名
+     * @param content 保存内容
+     */
     protected final void writeToFile(String dirPath,String filename,String content){
         if(StrUtil.isNotBlank(content)){
             String filePath = dirPath + File.separator + filename;
@@ -77,11 +84,9 @@ public abstract class CodeFileSaverTemplate<T> {
 
     /**
      * 保存文件的具体实现（由子类实现）
-     * @param result
-     * @param baseDirPath
+     * @param result 代码结果对象
+     * @param baseDirPath 基础目标路径
      */
     protected abstract void saveFiles(T result, String baseDirPath);
-
-
 
 }

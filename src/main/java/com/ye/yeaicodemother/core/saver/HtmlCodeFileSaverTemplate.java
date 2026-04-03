@@ -23,9 +23,9 @@ public class HtmlCodeFileSaverTemplate extends CodeFileSaverTemplate<HtmlCodeRes
     protected void validateInput(HtmlCodeResult result){
         super.validateInput(result);
         // HTML 代码不能为空
-        if(StrUtil.isNotBlank(result.getHtmlCode())){
-            throw new BusinessException(ErrorCode.SYSTEM_ERROR,"HTML代码内容不能为可能");
+        System.out.println("HTML代码========\n"+result.getHtmlCode());
+        if(!StrUtil.isNotBlank(result.getHtmlCode())){
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR,"HTML代码内容不能为空");
         }
-
     }
 }

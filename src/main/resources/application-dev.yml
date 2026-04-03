@@ -33,3 +33,4 @@ langchain4j:
       log-requests: true
       log-responses: true
       max-tokens: 8192
+debug: true
