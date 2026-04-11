@@ -29,8 +29,8 @@ class AiCodeGeneratorFacadeTest {
 
     @Test
     void generatorAndSaveCodeStream() {
-        Long appId = 1L;
-        Flux<String> codeSteam =  aiCodeGeneratorFacade.generatorAndSaveCodeStream("生成一个登录页面,一共不超过30行代码,并且给我做一个简单的登录测试，用户admin，密码123456", CodeGenTypeEnum.HTML,1L);
+        Long appId = 2L;
+        Flux<String> codeSteam =  aiCodeGeneratorFacade.generatorAndSaveCodeStream("生成一个登录页面,一共不超过30行代码,并且给我做一个简单的登录测试，用户admin，密码123456", CodeGenTypeEnum.MULTI_FILE,2L);
         //阻塞等待所有数据收集完成
         List<String> result = codeSteam.collectList().block();
         //验证结果

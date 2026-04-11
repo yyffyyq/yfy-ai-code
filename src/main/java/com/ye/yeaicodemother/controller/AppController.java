@@ -70,12 +70,15 @@ public class AppController {
         User loginUser = userService.getLoginUser(request);
 
         // 调用模型并返回数据 （SSE 流式返回）
+        //todo 这一块有问题，调用返回的是单文件html的格式返回的
+        // 回答: 这里的值传入是对的，在生成代码的时候，模型产生了幻觉，导致了没有生成三个文件(html、css、js)，已经通过修改提示词的方法实现正确效果了
         Flux<String> contentFlux = appService.chatToGenCode(appId, usermessage, loginUser);
         // 使用map对每一个数据进行包装
         return contentFlux.map(
                 chunck ->{
                     Map<String,String> warpper = Map.of("d",chunck);
                     String jsonDate = JSONUtil.toJsonStr(warpper);
+                    System.out.println(jsonDate);
                     return ServerSentEvent
                             .<String>builder()
                             .data(jsonDate)

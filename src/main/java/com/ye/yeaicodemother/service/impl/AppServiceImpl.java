@@ -193,6 +193,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
         // 调用模型生成代码
+        //Flux<String> codeSteam =  aiCodeGeneratorFacade.generatorAndSaveCodeStream("生成一个登...", CodeGenTypeEnum.MULTI_FILE,2L);
         Flux<String> codeStream =  aiCodeGeneratorFacade.generatorAndSaveCodeStream(message, codeGenTypeEnum,appId);
 
         return codeStream;

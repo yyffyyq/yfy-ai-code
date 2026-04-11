@@ -74,6 +74,8 @@ public class AiCodeGeneratorFacade {
             }
             case MULTI_FILE -> {
                 Flux<String> codeStream = aiCodeGeneratorService.generateSystemCodeStream(userMessage);
+                // todo 这里codeStream拿过来的值不对,
+                // 回答: 这里的值传入是对的，在生成代码的时候，模型产生了幻觉，导致了没有生成三个文件(html、css、js)，已经通过修改提示词的方法实现正确效果了
                 yield processCodeStream(codeStream, codeGenTypeEnum,appId);
             }
             default ->{
@@ -104,6 +106,7 @@ public class AiCodeGeneratorFacade {
                 String completeCode = codeBuilder.toString();
                 // 使用执行器解析代码
                 // todo 下面这一块有问题
+                // todo 这里codeStream拿过来的值不对
                 Object parsedResult = CodeParserExecutor.executeParser(completeCode,codeGenTypeEnum);
                 // 使用执行器保存代码
                 File saveDir = CodeFileSaverExecutor.executeSaver(parsedResult,codeGenTypeEnum,appId);
