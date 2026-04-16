@@ -19,6 +19,7 @@ import java.util.List;
  */
 public interface AppService extends IService<App> {
 
+
     /**
      * 校验数据
      *
@@ -71,6 +72,14 @@ public interface AppService extends IService<App> {
      * @return 流式返回
      */
     Flux<String> chatToGenCode(Long appId, String message, User loginUser);
+
+    /**
+     * 应用部署
+     * @param appId 应用id
+     * @param loginUser 用户id
+     * @return String
+     */
+    public String deloyApp(Long appId, User loginUser);
 
 
 

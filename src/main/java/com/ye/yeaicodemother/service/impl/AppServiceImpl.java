@@ -1,9 +1,13 @@
 package com.ye.yeaicodemother.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.ye.yeaicodemother.constant.AppConstant;
 import com.ye.yeaicodemother.core.AiCodeGeneratorFacade;
 import com.ye.yeaicodemother.exception.BusinessException;
 import com.ye.yeaicodemother.exception.ErrorCode;
@@ -23,10 +27,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.io.File;
+import java.time.LocalDateTime;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -197,5 +200,65 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         Flux<String> codeStream =  aiCodeGeneratorFacade.generatorAndSaveCodeStream(message, codeGenTypeEnum,appId);
 
         return codeStream;
+    }
+
+    /**
+     * 应用部署
+     * @param appId 应用id
+     * @param loginUser 用户id
+     * @return
+     */
+    @Override
+    public String deloyApp(Long appId, User loginUser) {
+
+        // 1. 判断传入的值是否为空
+        ThrowUtils.throwIf(appId == null || appId<=0,ErrorCode.PARAMS_ERROR,"应用id为空");
+        ThrowUtils.throwIf(loginUser == null ,ErrorCode.PARAMS_ERROR,"请求用户id为空");
+
+        // 2. 查询应用信息
+        App app = this.getById(appId);
+        ThrowUtils.throwIf(app == null,ErrorCode.NOT_FOUND_ERROR,"没有这个应用信息");
+
+        // 3. 查询用户权限
+        if(!app.getUserId().equals(loginUser.getId())){
+            throw new BusinessException(ErrorCode.NO_AUTH_ERROR,"无权限部署该应用");
+        }
+
+        // 4. 检查deloyKey看看是否已经部署过了
+        String deloyKey = app.getDeployKey();
+        // 如果没有查询到deloyKey就生成一个6位的Key（大小写字母+数字）
+        if(StrUtil.isBlank(deloyKey)){
+            deloyKey = RandomUtil.randomString(6);
+        }
+
+        // 5. 获取生成代码类型，构造原本的访问的路径(原本路径访问的url组成为：codeGenType+应用id)
+        String codeGenType = app.getCodeGenType();
+        String sourceDirName = codeGenType + "_" + appId;
+        String sourceDirPath = AppConstant.CODE_OUTPUT_ROOT_DIR + File.separator + sourceDirName;
+
+        // 6. 检查原目录下文件是否存在,或者是不是文件类型
+        File sourceDir = new File(sourceDirPath);
+        if(!sourceDir.exists() || !sourceDir.isDirectory()){
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR,"应用不存在，请先生成代码");
+        }
+
+        // 7. 创建部署应用路径，并将原本的应用移动复制到部署目录下
+        String deloyDirPath = AppConstant.CODE_DEPLOY_ROOT_DIR + File.separator + deloyKey;
+        try{
+            FileUtil.copyContent(sourceDir,new File(deloyDirPath),true);
+        }catch (Exception e){
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR,"部署失败，报错信息为："+e.getMessage());
+        }
+
+        // 8. 更新数据库信息，更新部署路径和部署时间还有deloyKey
+        App updateApp = new App();
+        updateApp.setId(appId);
+        updateApp.setDeployKey(deloyKey);
+        updateApp.setUpdateTime(LocalDateTime.now());
+        boolean updateResult = this.updateById(updateApp);
+        ThrowUtils.throwIf(!updateResult,ErrorCode.OPERATION_ERROR,"更新应用部署数据库信息失败");
+
+        // 9. 返回可以访问的url
+        return String.format("%s/%s",AppConstant.CODE_DEPLOY_HOST,deloyKey);
     }
 }

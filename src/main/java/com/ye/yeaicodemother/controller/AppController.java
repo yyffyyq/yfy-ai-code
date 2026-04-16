@@ -3,6 +3,7 @@ package com.ye.yeaicodemother.controller;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
+import com.fasterxml.jackson.databind.ser.Serializers;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ye.yeaicodemother.annotation.AuthCheck;
@@ -14,10 +15,7 @@ import com.ye.yeaicodemother.common.ResultUtils;
 import com.ye.yeaicodemother.constant.UserConstant;
 import com.ye.yeaicodemother.exception.BusinessException;
 import com.ye.yeaicodemother.exception.ThrowUtils;
-import com.ye.yeaicodemother.model.dto.app.AppAddRequest;
-import com.ye.yeaicodemother.model.dto.app.AppEditRequest;
-import com.ye.yeaicodemother.model.dto.app.AppQueryRequest;
-import com.ye.yeaicodemother.model.dto.app.AppUpdateRequest;
+import com.ye.yeaicodemother.model.dto.app.*;
 import com.ye.yeaicodemother.model.entity.App;
 import com.ye.yeaicodemother.model.entity.User;
 import com.ye.yeaicodemother.model.enums.CodeGenTypeEnum;
@@ -56,9 +54,41 @@ public class AppController {
     @Resource
     private UserService userService;
 
+    /**
+     * 应用部署接口
+     * @param appDeployRequest 应用部署请求
+     * @param request http请求
+     * @return 返回部署后的URL
+     */
+    @PostMapping("/deploy")
+    @Operation(summary = "应用部署接口", description = "用于生成后的应用进行部署")
+    public BaseResponse<String> deloyApp(@RequestBody AppDeployRequest appDeployRequest, HttpServletRequest request) {
+        // 1. 判断输入请求是否为空
+        ThrowUtils.throwIf(appDeployRequest == null || request == null,ErrorCode.PARAMS_ERROR,"部署应用请求参数为空");
 
+        // 2. 获取appId
+        Long appId = appDeployRequest.getAppId();
+
+        // 3. 获取当前登录对象信息
+        User user = userService.getLoginUser(request);
+
+        // 4. 调用服务进行部署
+        String deployUrl = appService.deloyApp(appId, user);
+
+        // 5. 返回请求结果
+        return ResultUtils.success(deployUrl);
+    }
+
+    /**
+     * 调用模型对应用进行生成
+     * @param appId 应用id
+     * @param usermessage 应用生成提示词
+     * @param request http请求
+     * @return 流式返回
+     */
     @GetMapping(value = "/chat/generate/code",
          produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "应用生成接口请求", description = "创建应用之后使用该接口调用模型生成应用")
     public Flux<ServerSentEvent<String>> chatToGenerate(@RequestParam Long appId,
                                            @RequestParam String usermessage,
                                            HttpServletRequest request) {

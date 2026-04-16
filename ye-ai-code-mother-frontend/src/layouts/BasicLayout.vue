@@ -4,7 +4,7 @@
     <GlobalHeader />
 
     <!-- 主要内容区域 -->
-    <a-layout-content class="main-content">
+    <a-layout-content class="main-content" :class="{ 'no-padding': isHomePage }">
       <router-view />
     </a-layout-content>
 
@@ -14,8 +14,15 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import GlobalHeader from '@/components/GlobalHeader.vue'
 import GlobalFooter from '@/components/GlobalFooter.vue'
+
+const route = useRoute()
+
+// 判断是否为首页
+const isHomePage = computed(() => route.path === '/')
 </script>
 
 <style scoped>
@@ -27,5 +34,13 @@ import GlobalFooter from '@/components/GlobalFooter.vue'
   padding: 24px;
   background: white;
   margin: 16px auto 56px;
+}
+
+.main-content.no-padding {
+  padding: 0;
+  margin: 0;
+  background: none;
+  max-width: 100%;
+  width: 100%;
 }
 </style>
