@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { message } from 'ant-design-vue'
 import {
   listMyAppVoByPage,
@@ -8,15 +8,20 @@ import {
 } from '@/api/appController'
 import { UploadOutlined, BulbOutlined } from '@ant-design/icons-vue'
 import { useRouter } from 'vue-router'
+import { userLoginUserStore } from '@/stores/loginUser'
 
 const router = useRouter()
+const loginUserStore = userLoginUserStore()
+
+// 判断是否已登录
+const isLoggedIn = computed(() => !!loginUserStore.loginUser.id)
 
 // 用户提示词输入
 const promptInput = ref('')
 
 // 快速开始标签
 const quickTags = ref([
-  '波普风电商页面',
+  '一个个人博客网站',
   '企业网站',
   '电商运营后台',
   '暗黑话题社区',
@@ -80,6 +85,13 @@ const loadFeaturedApps = async () => {
 
 // 提交提示词创建应用
 const handleSubmitPrompt = async () => {
+  // 检查是否登录
+  if (!isLoggedIn.value) {
+    message.warning('请先登录')
+    router.push('/user/userLogin')
+    return
+  }
+
   if (!promptInput.value.trim()) {
     message.warning('请输入提示词')
     return
@@ -91,10 +103,10 @@ const handleSubmitPrompt = async () => {
     })
     if (res.data.code === 0 && res.data.data) {
       message.success('应用创建成功')
+      const appId = String(res.data.data)
       promptInput.value = ''
-      // 刷新我的应用列表
-      myAppsPagination.current = 1
-      loadMyApps()
+      // 跳转到对话页面
+      router.push(`/app/chat/${appId}`)
     } else {
       message.error('创建失败：' + res.data.message)
     }
@@ -140,7 +152,10 @@ const getTimeAgo = (timeStr?: string) => {
 
 // 页面挂载时加载数据
 onMounted(() => {
-  loadMyApps()
+  // 只有登录后才加载我的应用
+  if (isLoggedIn.value) {
+    loadMyApps()
+  }
   loadFeaturedApps()
 })
 </script>
@@ -213,7 +228,7 @@ onMounted(() => {
     </div>
 
     <!-- My Works Section -->
-    <div class="section-container" v-if="myAppsList.length > 0">
+    <div class="section-container" v-if="isLoggedIn">
       <div class="section-content">
         <h2 class="section-title">我的作品</h2>
         <a-spin :spinning="myAppsLoading">
@@ -222,7 +237,7 @@ onMounted(() => {
               v-for="app in myAppsList"
               :key="app.id"
               class="app-card"
-              @click="router.push(`/app/${app.id}`)"
+              @click="router.push(`/app/chat/${String(app.id)}`)"
             >
               <div class="app-preview">
                 <img
@@ -281,7 +296,7 @@ onMounted(() => {
               v-for="app in featuredAppsList"
               :key="app.id"
               class="app-card featured-card"
-              @click="router.push(`/app/${app.id}`)"
+              @click="router.push(`/app/chat/${String(app.id)}`)"
             >
               <div class="app-preview">
                 <img

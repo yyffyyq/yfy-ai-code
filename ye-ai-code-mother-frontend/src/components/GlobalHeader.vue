@@ -107,6 +107,11 @@ const originItems = [
     title: '用户管理',
   },
   {
+    key: '/admin/AppManage',
+    label: '应用管理',
+    title: '应用管理',
+  },
+  {
     key: 'others',
     label: h('a', { href: '#', target: '_blank' }, '编程导航'),
     title: '编程导航',
