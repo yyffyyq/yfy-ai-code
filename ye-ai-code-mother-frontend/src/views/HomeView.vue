@@ -103,7 +103,10 @@ const handleSubmitPrompt = async () => {
     })
     if (res.data.code === 0 && res.data.data) {
       message.success('应用创建成功')
-      const appId = String(res.data.data)
+      const rawAppId = res.data.data
+      const appId = String(rawAppId)
+      console.log('[HomeView] Raw appId from API:', rawAppId, typeof rawAppId)
+      console.log('[HomeView] String appId for URL:', appId)
       promptInput.value = ''
       // 跳转到对话页面
       router.push(`/app/chat/${appId}`)

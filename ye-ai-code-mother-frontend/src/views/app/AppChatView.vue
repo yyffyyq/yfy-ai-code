@@ -18,6 +18,11 @@ const route = useRoute()
 const router = useRouter()
 const appId = route.params.id as string
 
+// Debug logging
+console.log('[AppChatView] Route params:', route.params)
+console.log('[AppChatView] appId from route:', appId, typeof appId)
+console.log('[AppChatView] Full URL:', window.location.href)
+
 // 应用信息
 const appInfo = ref<API.AppVO>({})
 const loading = ref(false)
@@ -51,7 +56,7 @@ const loadAppDetail = async () => {
   }
   try {
     loading.value = true
-    const res = await getAppVoById({ id: Number(appId) })
+    const res = await getAppVoById({ id: String(appId) })
     if (res.data.code === 0 && res.data.data) {
       appInfo.value = res.data.data
       // 如果应用已部署，显示预览
@@ -60,15 +65,15 @@ const loadAppDetail = async () => {
         showPreview.value = true
         deployed.value = true
       }
-      // 自动发送初始提示词
-      if (appInfo.value.initPrompt) {
-        await autoSendInitPrompt()
-      }
+      // 初始提示词不再自动发送，需要用户手动点击发送按钮
+      // if (appInfo.value.initPrompt) {
+      //   await autoSendInitPrompt()
+      // }
     } else {
       message.error('获取应用详情失败')
     }
   } catch (error) {
-    message.error('获取应用详情失败')
+    message.error('获取应用详情失败' + error)
   } finally {
     loading.value = false
   }
@@ -108,7 +113,7 @@ const callGenerateApi = async (userMessage: string) => {
 
   try {
     const response = await fetch(
-      `http://localhost:8989/api/app/chat/generate/code?appId=${Number(appId)}&usermessage=${encodeURIComponent(userMessage)}`,
+      `http://localhost:8989/api/app/chat/generate/code?appId=${String(appId)}&usermessage=${encodeURIComponent(userMessage)}`,
       {
         method: 'GET',
         credentials: 'include',
@@ -135,24 +140,19 @@ const callGenerateApi = async (userMessage: string) => {
       const chunk = decoder.decode(value, { stream: true })
       const lines = chunk.split('\n')
 
+      // 流式输出效果
+
       for (const line of lines) {
         if (line.startsWith('data:')) {
           const data = line.slice(5).trim()
           if (data && data !== '[DONE]') {
             try {
               const parsed = JSON.parse(data)
-              // 处理 { "d": "content" } 格式的流式数据
-              if (parsed.d !== undefined) {
-                fullContent += parsed.d
+              // 优先使用 'd' 字段（后端流式数据格式），其次使用 'content' 字段
+              const content = parsed.d !== undefined ? parsed.d : parsed.content
+              if (content !== undefined) {
+                fullContent += content
                 // 更新消息内容
-                const msg = messages.value.find((m) => m.id === aiMessageId)
-                if (msg) {
-                  msg.content = fullContent
-                }
-                scrollToBottom()
-              } else if (parsed.content) {
-                // 兼容旧格式 { "content": "..." }
-                fullContent += parsed.content
                 const msg = messages.value.find((m) => m.id === aiMessageId)
                 if (msg) {
                   msg.content = fullContent
@@ -221,7 +221,7 @@ const scrollToBottom = () => {
 // 部署应用
 const handleDeploy = async () => {
   try {
-    const res = await deloyApp({ appId: Number(appId) })
+    const res = await deloyApp({ appId: String(appId) })
     if (res.data.code === 0 && res.data.data) {
       message.success('部署成功')
       previewUrl.value = res.data.data
@@ -380,18 +380,24 @@ onMounted(() => {
   height: calc(100vh - 64px);
   display: flex;
   flex-direction: column;
-  background: #f5f7fa;
+  background: linear-gradient(180deg, #fafbfc 0%, #e8f5f7 40%, #b8e6f0 100%);
+  width: 100%;
+  overflow: hidden;
 }
 
 /* 顶部栏 */
 .chat-header {
-  height: 56px;
-  background: white;
-  border-bottom: 1px solid #e8eaed;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
+  margin: 8px 8px 0;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
 
 .header-left {
@@ -401,23 +407,34 @@ onMounted(() => {
 }
 
 .header-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: contain;
 }
 
 .app-name {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   color: #1a1a1a;
+  letter-spacing: 0.5px;
 }
 
 .deploy-btn {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border: none;
-  border-radius: 20px;
-  padding: 0 20px;
-  height: 36px;
+  border-radius: 24px;
+  padding: 0 24px;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  transition: all 0.3s;
+}
+
+.deploy-btn:hover {
+  transform: scale(1.02);
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
 }
 
 /* 核心内容区域 */
@@ -425,6 +442,8 @@ onMounted(() => {
   flex: 1;
   display: flex;
   overflow: hidden;
+  padding: 8px;
+  gap: 8px;
 }
 
 /* 左侧对话区域 */
@@ -432,10 +451,13 @@ onMounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-width: 400px;
-  max-width: 50%;
+  min-width: 320px;
+  max-width: 60%;
   background: white;
-  border-right: 1px solid #e8eaed;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  overflow: hidden;
 }
 
 /* 消息区域 */
@@ -445,7 +467,7 @@ onMounted(() => {
   padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .message-wrapper {
@@ -496,38 +518,41 @@ onMounted(() => {
 }
 
 .message-text {
-  padding: 12px 16px;
-  border-radius: 16px;
-  font-size: 14px;
-  line-height: 1.6;
+  padding: 14px 18px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.7;
   word-break: break-word;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .user-message .message-text {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  border-bottom-right-radius: 4px;
+  border-bottom-right-radius: 6px;
 }
 
 .ai-message .message-text {
-  background: #f5f7fa;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
   color: #333;
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: 6px;
 }
 
 .message-time {
   font-size: 12px;
-  color: #999;
+  color: #8b95a5;
+  font-weight: 400;
 }
 
 /* 打字动画 */
 .typing-indicator {
   display: flex;
   gap: 6px;
-  padding: 16px;
-  background: #f5f7fa;
-  border-radius: 16px;
-  border-bottom-left-radius: 4px;
+  padding: 18px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-radius: 18px;
+  border-bottom-left-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .typing-indicator span {
@@ -559,23 +584,24 @@ onMounted(() => {
 
 /* 输入框区域 */
 .input-container {
-  padding: 16px 24px;
-  border-top: 1px solid #e8eaed;
+  padding: 20px 24px;
+  border-top: 1px solid #f0f2f5;
   background: white;
 }
 
 .input-wrapper {
   background: #f5f7fa;
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: 20px;
+  padding: 20px;
 }
 
 .message-input {
   border: none !important;
   background: transparent !important;
   box-shadow: none !important;
-  font-size: 14px;
+  font-size: 15px;
   resize: none;
+  color: #333;
 }
 
 .message-input :deep(textarea) {
@@ -585,7 +611,7 @@ onMounted(() => {
 }
 
 .message-input :deep(textarea::placeholder) {
-  color: #999;
+  color: #b0b8c4;
 }
 
 .input-actions {
@@ -604,18 +630,20 @@ onMounted(() => {
   background: transparent;
   border: none;
   color: #666;
-  font-size: 13px;
-  padding: 4px 12px;
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  transition: all 0.3s;
 }
 
 .input-btn:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: #e8eaed;
   color: #333;
 }
 
 .send-btn {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border: none;
@@ -623,6 +651,13 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 0;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  transition: all 0.3s;
+}
+
+.send-btn:not([disabled]):hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
 }
 
 .send-btn[disabled] {
@@ -632,40 +667,47 @@ onMounted(() => {
 
 /* 右侧预览区域 */
 .preview-panel {
-  flex: 1;
+  flex: 1.2;
   display: flex;
   flex-direction: column;
-  background: #f5f7fa;
-  min-width: 400px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  min-width: 320px;
+  overflow: hidden;
 }
 
 .preview-header {
-  height: 48px;
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: white;
-  border-bottom: 1px solid #e8eaed;
+  border-bottom: 1px solid #f0f2f5;
 }
 
 .preview-title {
-  font-size: 14px;
-  color: #ff4d4f;
+  font-size: 15px;
+  color: #667eea;
   font-weight: 500;
+  letter-spacing: 0.5px;
 }
 
 .preview-content {
   flex: 1;
-  padding: 16px;
+  padding: 20px;
   overflow: hidden;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
 }
 
 .preview-iframe {
   width: 100%;
   height: 100%;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background: white;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
 
 .preview-placeholder {
@@ -676,15 +718,16 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   background: white;
-  border-radius: 8px;
-  color: #999;
+  border-radius: 12px;
+  color: #8b95a5;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
 
 .placeholder-img {
-  width: 64px;
-  height: 64px;
-  margin-bottom: 16px;
-  opacity: 0.5;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 20px;
+  opacity: 0.4;
 }
 
 /* 响应式设计 */

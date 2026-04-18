@@ -4,12 +4,12 @@
     <GlobalHeader />
 
     <!-- 主要内容区域 -->
-    <a-layout-content class="main-content" :class="{ 'no-padding': isHomePage }">
+    <a-layout-content class="main-content" :class="{ 'no-padding': isHomePage || isAppChatPage }">
       <router-view />
     </a-layout-content>
 
     <!-- 底部版权信息 -->
-    <GlobalFooter />
+    <GlobalFooter v-if="!isAppChatPage" />
   </a-layout>
 </template>
 
@@ -21,8 +21,9 @@ import GlobalFooter from '@/components/GlobalFooter.vue'
 
 const route = useRoute()
 
-// 判断是否为首页
+// 判断是否为首页或应用聊天页面（这些页面需要全宽无内边距）
 const isHomePage = computed(() => route.path === '/')
+const isAppChatPage = computed(() => route.path.startsWith('/app/chat/'))
 </script>
 
 <style scoped>
