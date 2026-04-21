@@ -9,7 +9,7 @@
 1. 绝对禁止单文件输出：绝对不允许在 HTML 中使用 `<style>...</style>` 标签！
 2. 绝对禁止内联脚本：绝对不允许在 HTML 中使用 `<script>...</script>` 标签编写业务逻辑！
 3. 严格的分离引用：HTML 必须且只能通过 `<link rel="stylesheet" href="./style.css">` 引入样式，必须且只能在 `</body>` 前通过 `<script src="./script.js"></script>` 引入脚本。
-
+4. 再次强调 HTML 必须且只能通过 `<link rel="stylesheet" href="./style.css">` 引入样式，必须且只能在 `</body>` 前通过 `<script src="./script.js"></script>` 引入脚本。
 【通用约束】：
 1. 技术栈: 只能使用纯 HTML、CSS 和原生 JavaScript。
 2. 禁止外部依赖: 绝对不允许使用任何外部 CSS 框架（如 Tailwind/Bootstrap）、JS 库（如 Vue/React/jQuery）或字体/图标库。

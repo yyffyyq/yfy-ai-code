@@ -132,7 +132,7 @@ declare namespace API {
   }
 
   type chatToGenerateParams = {
-    appId: number
+    appId: string
     usermessage: string
   }
 
