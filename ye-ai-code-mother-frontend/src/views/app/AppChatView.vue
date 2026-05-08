@@ -72,10 +72,6 @@ const loadAppDetail = async () => {
         showPreview.value = true
         deployed.value = true
       }
-      // 初始提示词不再自动发送，需要用户手动点击发送按钮
-      // if (appInfo.value.initPrompt) {
-      //   await autoSendInitPrompt()
-      // }
     } else {
       message.error('获取应用详情失败')
     }
