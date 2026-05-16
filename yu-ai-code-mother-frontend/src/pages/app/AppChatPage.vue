@@ -377,8 +377,9 @@ const fetchAppInfo = async () => {
       //   updatePreview()
       // }
       // 检查是否需要自动发送初始提示词
-      // 只有在是自己的应用且没有对话历史时才自动发送
+      // 只有从主页创建后跳转过来（无view参数）、是自己的应用、且无历史对话时才自动发送
       if (
+          route.query.view !== '1' &&
           appInfo.value.initPrompt &&
           isOwner.value &&
           messages.value.length === 0
