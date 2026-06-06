@@ -2,7 +2,7 @@
 /* eslint-disable */
 import request from '@/request'
 
-/** 此处后端没有提供注释 POST /app/add */
+/** 用户创建应用 用于用户创建应用 POST /app/add */
 export async function addApp(body: API.AppAddRequest, options?: { [key: string]: any }) {
   return request<API.BaseResponseLong>('/app/add', {
     method: 'POST',
@@ -14,8 +14,8 @@ export async function addApp(body: API.AppAddRequest, options?: { [key: string]:
   })
 }
 
-/** 此处后端没有提供注释 POST /app/admin/delete */
-export async function deleteAppByAdmin(body: API.DeleteRequest, options?: { [key: string]: any }) {
+/** 管理员删除应用 管理员通过应用id删除应用 POST /app/admin/delete */
+export async function adminDeleteApp(body: API.DeleteRequest, options?: { [key: string]: any }) {
   return request<API.BaseResponseBoolean>('/app/admin/delete', {
     method: 'POST',
     headers: {
@@ -26,10 +26,10 @@ export async function deleteAppByAdmin(body: API.DeleteRequest, options?: { [key
   })
 }
 
-/** 此处后端没有提供注释 GET /app/admin/get/vo */
-export async function getAppVoByIdByAdmin(
+/** 管理员查询应用 管理员查询完整应用信息 GET /app/admin/get/vo */
+export async function getAppById(
   // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
-  params: API.getAppVOByIdByAdminParams,
+  params: API.getAppByIdParams,
   options?: { [key: string]: any }
 ) {
   return request<API.BaseResponseAppVO>('/app/admin/get/vo', {
@@ -41,12 +41,9 @@ export async function getAppVoByIdByAdmin(
   })
 }
 
-/** 此处后端没有提供注释 POST /app/admin/list/page/vo */
-export async function listAppVoByPageByAdmin(
-  body: API.AppQueryRequest,
-  options?: { [key: string]: any }
-) {
-  return request<API.BaseResponsePageAppVO>('/app/admin/list/page/vo', {
+/** 管理员分页查询应用 管理员分页查询应用，不限制20个大小 POST /app/admin/list/page/vo */
+export async function listAppByPage(body: API.AppQueryRequest, options?: { [key: string]: any }) {
+  return request<API.BaseResponsePageApp>('/app/admin/list/page/vo', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -56,11 +53,8 @@ export async function listAppVoByPageByAdmin(
   })
 }
 
-/** 此处后端没有提供注释 POST /app/admin/update */
-export async function updateAppByAdmin(
-  body: API.AppAdminUpdateRequest,
-  options?: { [key: string]: any }
-) {
+/** 管理员修改应用 管理员修改应用 POST /app/admin/update */
+export async function adminUpdateApp(body: API.AppEditRequest, options?: { [key: string]: any }) {
   return request<API.BaseResponseBoolean>('/app/admin/update', {
     method: 'POST',
     headers: {
@@ -71,10 +65,10 @@ export async function updateAppByAdmin(
   })
 }
 
-/** 后端接口: GET /app/chat/generate/code (SSE流式) */
-export async function chatToGenCode(
+/** 应用生成接口请求 创建应用之后使用该接口调用模型生成应用 GET /app/chat/generate/code */
+export async function chatToGenerate(
   // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
-  params: API.chatToGenCodeParams,
+  params: API.chatToGenerateParams,
   options?: { [key: string]: any }
 ) {
   return request<API.ServerSentEventString[]>('/app/chat/generate/code', {
@@ -86,7 +80,7 @@ export async function chatToGenCode(
   })
 }
 
-/** 此处后端没有提供注释 POST /app/delete */
+/** 用户删除应用 用于用户删除应用，只能删除自己创建的 POST /app/delete */
 export async function deleteApp(body: API.DeleteRequest, options?: { [key: string]: any }) {
   return request<API.BaseResponseBoolean>('/app/delete', {
     method: 'POST',
@@ -98,8 +92,8 @@ export async function deleteApp(body: API.DeleteRequest, options?: { [key: strin
   })
 }
 
-/** 此处后端没有提供注释 POST /app/deploy */
-export async function deployApp(body: API.AppDeployRequest, options?: { [key: string]: any }) {
+/** 应用部署接口 用于生成后的应用进行部署 POST /app/deploy */
+export async function deloyApp(body: API.AppDeployRequest, options?: { [key: string]: any }) {
   return request<API.BaseResponseString>('/app/deploy', {
     method: 'POST',
     headers: {
@@ -110,21 +104,19 @@ export async function deployApp(body: API.AppDeployRequest, options?: { [key: st
   })
 }
 
-/** 此处后端没有提供注释 GET /app/download/${param0} */
-export async function downloadAppCode(
-  // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
-  params: API.downloadAppCodeParams,
-  options?: { [key: string]: any }
-) {
-  const { appId: param0, ...queryParams } = params
-  return request<any>(`/app/download/${param0}`, {
-    method: 'GET',
-    params: { ...queryParams },
+/** 编辑（没用） 用于用户创建应用 POST /app/edit */
+export async function editApp(body: API.AppEditRequest, options?: { [key: string]: any }) {
+  return request<API.BaseResponseBoolean>('/app/edit', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    data: body,
     ...(options || {}),
   })
 }
 
-/** 此处后端没有提供注释 GET /app/get/vo */
+/** 查询应用详情 用于用户查询应用详情 GET /app/get/vo */
 export async function getAppVoById(
   // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
   params: API.getAppVOByIdParams,
@@ -139,11 +131,8 @@ export async function getAppVoById(
   })
 }
 
-/** 此处后端没有提供注释 POST /app/good/list/page/vo */
-export async function listGoodAppVoByPage(
-  body: API.AppQueryRequest,
-  options?: { [key: string]: any }
-) {
+/** 用户分页查询精选应用 用于用户分页查询精选应用 POST /app/good/list/page/vo */
+export async function listAppVoByPage(body: API.AppQueryRequest, options?: { [key: string]: any }) {
   return request<API.BaseResponsePageAppVO>('/app/good/list/page/vo', {
     method: 'POST',
     headers: {
@@ -154,7 +143,7 @@ export async function listGoodAppVoByPage(
   })
 }
 
-/** 此处后端没有提供注释 POST /app/my/list/page/vo */
+/** 用户分页查询自己应用 用于用户分页查询自己应用 POST /app/my/list/page/vo */
 export async function listMyAppVoByPage(
   body: API.AppQueryRequest,
   options?: { [key: string]: any }
@@ -169,7 +158,7 @@ export async function listMyAppVoByPage(
   })
 }
 
-/** 此处后端没有提供注释 POST /app/update */
+/** 用户更新应用 用于用户更新应用 POST /app/update */
 export async function updateApp(body: API.AppUpdateRequest, options?: { [key: string]: any }) {
   return request<API.BaseResponseBoolean>('/app/update', {
     method: 'POST',

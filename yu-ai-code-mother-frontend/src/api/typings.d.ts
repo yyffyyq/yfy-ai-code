@@ -1,17 +1,33 @@
 declare namespace API {
+  type App = {
+    id?: number
+    appName?: string
+    cover?: string
+    initPrompt?: string
+    codeGenType?: string
+    deployKey?: string
+    deployedTime?: string
+    priority?: number
+    userId?: number
+    editTime?: string
+    createTime?: string
+    updateTime?: string
+    isDelete?: number
+  }
+
   type AppAddRequest = {
     initPrompt?: string
   }
 
-  type AppAdminUpdateRequest = {
+  type AppDeployRequest = {
+    appId?: number
+  }
+
+  type AppEditRequest = {
     id?: number
     appName?: string
     cover?: string
     priority?: number
-  }
-
-  type AppDeployRequest = {
-    appId?: number
   }
 
   type AppQueryRequest = {
@@ -49,6 +65,12 @@ declare namespace API {
     user?: UserVO
   }
 
+  type BaseResponse = {
+    code?: number
+    data?: Record<string, any>
+    message?: string
+  }
+
   type BaseResponseAppVO = {
     code?: number
     data?: AppVO
@@ -70,6 +92,12 @@ declare namespace API {
   type BaseResponseLong = {
     code?: number
     data?: number
+    message?: string
+  }
+
+  type BaseResponsePageApp = {
+    code?: number
+    data?: PageApp
     message?: string
   }
 
@@ -133,7 +161,7 @@ declare namespace API {
     lastCreateTime?: string
   }
 
-  type chatToGenCodeParams = {
+  type chatToGenerateParams = {
     appId: number
     usermessage: string
   }
@@ -142,11 +170,7 @@ declare namespace API {
     id?: number
   }
 
-  type downloadAppCodeParams = {
-    appId: number
-  }
-
-  type getAppVOByIdByAdminParams = {
+  type getAppByIdParams = {
     id: number
   }
 
@@ -177,6 +201,15 @@ declare namespace API {
     userRole?: string
     createTime?: string
     updateTime?: string
+  }
+
+  type PageApp = {
+    records?: App[]
+    pageNumber?: number
+    pageSize?: number
+    totalPage?: number
+    totalRow?: number
+    optimizeCountQuery?: boolean
   }
 
   type PageAppVO = {
@@ -251,7 +284,7 @@ declare namespace API {
     userRole?: string
   }
 
-  type UserRegisterRequest = {
+  type UserRegiserRequest = {
     userAccount?: string
     userPassword?: string
     checkPassword?: string

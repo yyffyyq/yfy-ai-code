@@ -38,13 +38,13 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { userRegister } from '@/api/userController.ts'
+import { register } from '@/api/userController.ts'
 import { message } from 'ant-design-vue'
 import { reactive } from 'vue'
 
 const router = useRouter()
 
-const formState = reactive<API.UserRegisterRequest>({
+const formState = reactive<API.UserRegiserRequest>({
   userAccount: '',
   userPassword: '',
   checkPassword: '',
@@ -68,8 +68,8 @@ const validateCheckPassword = (rule: unknown, value: string, callback: (error?: 
  * 提交表单
  * @param values
  */
-const handleSubmit = async (values: API.UserRegisterRequest) => {
-  const res = await userRegister(values)
+const handleSubmit = async (values: API.UserRegiserRequest) => {
+  const res = await register(values)
   // 注册成功，跳转到登录页面
   if (res.data.code === 0) {
     message.success('注册成功')
