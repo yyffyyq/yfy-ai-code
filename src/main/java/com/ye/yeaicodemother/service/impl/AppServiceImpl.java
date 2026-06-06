@@ -9,6 +9,8 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.ye.yeaicodemother.constant.AppConstant;
 import com.ye.yeaicodemother.core.AiCodeGeneratorFacade;
+import com.ye.yeaicodemother.core.parser.CodeParserExecutor;
+import com.ye.yeaicodemother.core.saver.CodeFileSaverExecutor;
 import com.ye.yeaicodemother.exception.BusinessException;
 import com.ye.yeaicodemother.exception.ErrorCode;
 import com.ye.yeaicodemother.exception.ThrowUtils;
@@ -16,21 +18,29 @@ import com.ye.yeaicodemother.mapper.AppMapper;
 import com.ye.yeaicodemother.model.dto.app.AppQueryRequest;
 import com.ye.yeaicodemother.model.entity.App;
 import com.ye.yeaicodemother.model.entity.User;
+import com.ye.yeaicodemother.model.enums.ChatHistoryMessageTypeEnum;
 import com.ye.yeaicodemother.model.enums.CodeGenTypeEnum;
 import com.ye.yeaicodemother.model.vo.AppVO;
 import com.ye.yeaicodemother.model.vo.UserVO;
 import com.ye.yeaicodemother.service.AppService;
+import com.ye.yeaicodemother.service.ChatHistoryService;
 import com.ye.yeaicodemother.service.UserService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.View;
 import reactor.core.publisher.Flux;
 
 import java.io.File;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static reactor.netty.http.HttpConnectionLiveness.log;
 
 /**
  * 应用 服务实现层。
@@ -38,6 +48,7 @@ import java.util.stream.Collectors;
  * @author <a href="https://github.com/yyffyyq">代码制造者yfy</a>
  */
 @Service
+@Slf4j
 public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppService {
 
     @Resource
@@ -46,6 +57,10 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private AiCodeGeneratorFacade aiCodeGeneratorFacade;
+    @Autowired
+    private ChatHistoryService chatHistoryService;
+    @Autowired
+    private View error;
 
     @Override
     public void validApp(App app, boolean add) {
@@ -177,29 +192,47 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
      */
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, User loginUser) {
-        /// 先判断应用id、提示词、用户信息是否为空
+        // 1.先判断应用id、提示词、用户信息是否为空
         ThrowUtils.throwIf(appId==null||appId<=0,ErrorCode.PARAMS_ERROR,"应用Id为空");
         ThrowUtils.throwIf(message==null,ErrorCode.PARAMS_ERROR,"提示词空的，你问啥呢？");
         ThrowUtils.throwIf(loginUser==null,ErrorCode.PARAMS_ERROR,"没有用户在用你怎么进来的？");
         App app =  this.getById(appId);
         ThrowUtils.throwIf(app==null,ErrorCode.PARAMS_ERROR,"回去看看应用是否存在吧");
 
-        /// 验证生成代码者是不是这个应用的创造者
+        // 2.验证生成代码者是不是这个应用的创造者
         if(!loginUser.getId().equals(app.getUserId())){
             throw new BusinessException(ErrorCode.NO_AUTH_ERROR);
         }
-        // 拿到代码类型
+        // 3.拿到代码类型
         String codeGenType = app.getCodeGenType();
-        // 通过获取到的类型拿到枚举类里
+        // 4.通过获取到的类型拿到枚举类里
         CodeGenTypeEnum codeGenTypeEnum = CodeGenTypeEnum.getEnumByValue(codeGenType);
         if(codeGenTypeEnum==null){
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
         }
-        // 调用模型生成代码
-        //Flux<String> codeSteam =  aiCodeGeneratorFacade.generatorAndSaveCodeStream("生成一个登...", CodeGenTypeEnum.MULTI_FILE,2L);
-        Flux<String> codeStream =  aiCodeGeneratorFacade.generatorAndSaveCodeStream(message, codeGenTypeEnum,appId);
+        // 5.调用模型生成代码前，先存入用户消息在数据库中
+        chatHistoryService.addChatMessage(appId,message,ChatHistoryMessageTypeEnum.USER.getValue(), loginUser.getId());
 
-        return codeStream;
+        // 6.调用模型生成代码,收集生成的代码
+        Flux<String> contentFlux =  aiCodeGeneratorFacade.generatorAndSaveCodeStream(message, codeGenTypeEnum,appId);
+
+        // 7. 收集AI生成响应内容，并且在完成保存记录到对话历史中
+        //定义一个字符串拼接器，用于当流式传输返回所有的代码之后，再保存
+        StringBuilder aiResponseBuilder = new StringBuilder();
+        return contentFlux.map(chunk -> {
+            //实时收集代码片段
+            aiResponseBuilder.append(chunk);
+            return chunk;
+        }).doOnComplete(()->{
+            // 收集完整ai生成响应内容后存入数据库中
+            String aiResponse = aiResponseBuilder.toString();
+            chatHistoryService.addChatMessage(appId,aiResponse, ChatHistoryMessageTypeEnum.AI.getValue(),loginUser.getId());
+        }).doOnError(error ->{
+            // 即使回复失败，也需要把失败内容存入数据库中，保持对话的完整性
+            String errorResponse = "AI回复失败，失败回复内容："+error.getMessage();
+            chatHistoryService.addChatMessage(appId,errorResponse, ChatHistoryMessageTypeEnum.AI.getValue(),loginUser.getId());
+
+        });
     }
 
     /**
@@ -260,5 +293,31 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
         // 9. 返回可以访问的url
         return String.format("%s/%s",AppConstant.CODE_DEPLOY_HOST,deloyKey);
+    }
+
+    /**
+     * 删除应用是关联删除对话历史
+     * @param id
+     * @return
+     */
+    // 这里是对已有方法覆盖，在但是在方法内也是可以调用父类方法
+    @Override
+    public boolean removeById(Serializable id) {
+        if (id == null) {
+            return false;
+        }
+        long appId = Long.parseLong(id.toString());
+        if (appId <= 0) {
+            return false;
+        }
+        // 先删除关联对话历史
+        try {
+            chatHistoryService.deleteByAppId(appId);
+        } catch (Exception e) {
+            log.error("删除应用关联对话历史失败："+e.getMessage());
+        }
+        // 删除应用
+        // 调用父类删除removeById
+        return super.removeById(id);
     }
 }

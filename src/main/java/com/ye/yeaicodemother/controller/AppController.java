@@ -1,9 +1,9 @@
 package com.ye.yeaicodemother.controller;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
-import com.fasterxml.jackson.databind.ser.Serializers;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.ye.yeaicodemother.annotation.AuthCheck;
@@ -33,10 +33,10 @@ import org.springframework.http.MediaType;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.awt.*;
 import java.util.List;
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * 应用 接口（Controller）
@@ -156,7 +156,7 @@ public class AppController {
         /// todo 后续需要修改成多文件或者单文件
         /// 先暂时设置为多文件存储
         app.setCodeGenType(CodeGenTypeEnum.MULTI_FILE.getValue());
-
+        app.setCover("https://picsum.photos/"+ RandomUtil.randomInt(200,500) + "/"+RandomUtil.randomInt(200,500));
         /// 插入数据库
         boolean result = appService.save(app);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
