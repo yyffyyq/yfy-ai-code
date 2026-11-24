@@ -2,7 +2,9 @@ package com.ye.yeaicodemother.ai;
 
 import com.ye.yeaicodemother.ai.model.HtmlCodeResult;
 import com.ye.yeaicodemother.ai.model.MultiFileCodeResult;
+import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.SystemMessage;
+import dev.langchain4j.service.UserMessage;
 import reactor.core.publisher.Flux;
 
 
@@ -15,6 +17,16 @@ import reactor.core.publisher.Flux;
  */
 public interface AiCodeGeneratorService {
 
+
+    /**
+     * 生成Vue项目代码(流式)
+     * @param appId 项目id
+     * @param userMeassge 用户信息
+     * @return 生产过程的流式响应
+     */
+    @SystemMessage(fromResource = "prompt/codegen-html-system-prompt.txt")
+    Flux<String> generateVueProjectCodeStream(@MemoryId long appId,
+                                              @UserMessage String userMeassge);
 
     /**
      * 生成代码
