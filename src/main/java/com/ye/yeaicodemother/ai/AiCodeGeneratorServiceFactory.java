@@ -34,9 +34,6 @@ public class AiCodeGeneratorServiceFactory {
 
     /// 模型流式输出
     @Resource
-    private StreamingChatModel streamingChatModel;
-
-    @Resource
     private StreamingChatModel openAiStreamingChatModel;
 
     @Resource
@@ -60,7 +57,7 @@ public class AiCodeGeneratorServiceFactory {
             .expireAfterWrite(Duration.ofMinutes(30))
             .expireAfterAccess(Duration.ofMinutes(10))
             .removalListener(((key, value, cause) ->{
-                log.debug("AI 应用服务实例移除，APPID：{}， 原因：{}",key,cause);
+                log.debug("AI 应用服务实例移除，缓存键：{}， 原因：{}",key,cause);
             }))
             .build();
 
@@ -74,7 +71,7 @@ public class AiCodeGeneratorServiceFactory {
      * @return
      */
     public AiCodeGeneratorService getAiCodeGeneratorService(long appId) {
-        return getAiCodeGeneratorService(appId,CodeGenTypeEnum.HTML);
+        return getAiCodeGeneratorService(appId,CodeGenTypeEnum.MULTI_FILE);
 
     }
 
@@ -102,11 +99,10 @@ public class AiCodeGeneratorServiceFactory {
     }
 
 
-
-
     /**
      * 创建新的 AI 服务实例
      * @param appId
+     * @param codeGenType
      * @return
      */
     private AiCodeGeneratorService createAiCodeGeneratorService(long appId,
@@ -125,15 +121,17 @@ public class AiCodeGeneratorServiceFactory {
         return switch (codeGenType){
             // Vue 项目生成使用推理模型
             case VUE_PROJECT -> AiServices.builder(AiCodeGeneratorService.class)
-                    .streamingChatModel(reasoningStreamingChatModel)
+                    .streamingChatModel(openAiStreamingChatModel)
                     .chatMemoryProvider(memoryId -> chatmemory)
                     .tools(new FileWriteTool())
+                    // ai出现幻觉，的调用工具错误处理，告诉ai没有工具叫这个-------处理工具调用幻觉问题
                     .hallucinatedToolNameStrategy(toolExecutionRequest ->
                             ToolExecutionResultMessage.from(
                                     toolExecutionRequest, "Error: thereis" +
                                             "notool called" + toolExecutionRequest.name()
                             ))
                     .build();
+            // html和多文件生成代码，直接调用对话模型
             case HTML,MULTI_FILE -> AiServices.builder(AiCodeGeneratorService.class)
                     .chatModel(chatModel)
                     .streamingChatModel(openAiStreamingChatModel)

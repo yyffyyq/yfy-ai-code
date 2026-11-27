@@ -21,10 +21,10 @@ public interface AiCodeGeneratorService {
     /**
      * 生成Vue项目代码(流式)
      * @param appId 项目id
-     * @param userMeassge 用户信息
+     * @param userMeassge 用户提示词信息
      * @return 生产过程的流式响应
      */
-    @SystemMessage(fromResource = "prompt/codegen-html-system-prompt.txt")
+    @SystemMessage(fromResource = "prompt/codegen-vue-project-system-prompt.txt")
     Flux<String> generateVueProjectCodeStream(@MemoryId long appId,
                                               @UserMessage String userMeassge);
 

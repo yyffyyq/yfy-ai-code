@@ -41,4 +41,20 @@ class AiCodeGeneratorFacadeTest {
         String completeContent = String.join("",result);
         Assertions.assertNotNull(completeContent);
     }
+
+    @Test
+    void generateVueProjectCodeStream() {
+        Flux<String> codesteam = aiCodeGeneratorFacade.generatorAndSaveCodeStream(
+                "给我生成一个个人博客，内容主要为对langchain4j的语法介绍，控制代码在50行内",
+                CodeGenTypeEnum.VUE_PROJECT, 2L
+        );
+
+        // 阻塞等待所有数据收集完成
+        List<String> result = codesteam.collectList().block();
+        // 验收结果
+        Assertions.assertNotNull(result);
+        String completeContent = String.join("",result);
+        Assertions.assertNotNull(completeContent);
+
+    }
 }

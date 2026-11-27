@@ -31,7 +31,8 @@ public class FileWriteTool {
 
                 // 相对路径处理，创建基于 appId 的项目目录
                 String projectDirName = "vue_project_" + appId;
-                Path projectRoot = Paths.get(AppConstant.CODE_DEPLOY_ROOT_DIR,
+                // 这里的常量类CODE_OUTPUT_ROOT_DIR，就是vue项目存放的路径
+                Path projectRoot = Paths.get(AppConstant.CODE_OUTPUT_ROOT_DIR,
                         projectDirName);
                 path = projectRoot.resolve(relativeFilePath);
             }
