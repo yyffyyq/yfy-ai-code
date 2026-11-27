@@ -1,0 +1,17 @@
+package com.ye.yeaicodemother.ai.model.message;
+
+/**
+ * AI 响应消息
+ */
+@EqualsAndHashCode(callSuper = true)
+@Data
+@NoArgsConstructor
+public class AiResponseMessage extends StreamMessage {
+
+    private String data;
+
+    public AiResponseMessage(String data) {
+        super(StreamMessageTypeEnum.AI_RESPONSE.getValue());
+        this.data = data;
+    }
+}
